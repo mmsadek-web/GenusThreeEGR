@@ -1,0 +1,57 @@
+Part 1 passed.
+Characteristic 2 special fibre is geometrically smooth.
+Point counts of Phi over F_2, F_4, F_8: [ 0, 14, 24 ]
+Characteristic 7 conic is smooth; its eight branch points are distinct.
+The quadratic extension H/K is unramified at every finite prime.
+
+a = 16*w - 130
+  Both primes above 2: smooth integral quartic models verified.
+  Exceptional prime of norm 7: smooth hyperelliptic model verified.
+  All remaining odd primes: smooth displayed Ciani model.
+
+a = -16*w - 130
+  Both primes above 2: smooth integral quartic models verified.
+  Exceptional prime of norm 7: smooth hyperelliptic model verified.
+  All remaining odd primes: smooth displayed Ciani model.
+
+a = 1/2*(w - 3)
+  Both primes above 2: smooth integral quartic models verified.
+  All remaining odd primes: smooth displayed Ciani model.
+
+a = 1/2*(-w - 3)
+  Both primes above 2: smooth integral quartic models verified.
+  All remaining odd primes: smooth displayed Ciani model.
+At both primes over 37 the counts are 56, 32 and 32 for each a.
+Part 2 passed.
+d=6  roots=3  candidates=0  zero=0  survivors=0
+d=7  roots=6  candidates=44  zero=0  survivors=0
+d=14  roots=2  candidates=0  zero=0  survivors=0
+d=22  roots=1  candidates=0  zero=0  survivors=0
+d=38  roots=1  candidates=0  zero=0  survivors=0
+d=41  roots=10  candidates=184  zero=2  survivors=0
+d=65  roots=10  candidates=184  zero=0  survivors=8
+d=77  roots=2  candidates=0  zero=0  survivors=0
+d=86  roots=1  candidates=0  zero=0  survivors=0
+Part 3 passed.
+n=3  discriminants=[ 8 ]  fields=[ 2 ]
+n=6  discriminants=[ 28, 60 ]  fields=[ 7, 15 ]
+n=9  discriminants=[ 188, 316 ]  fields=[ 47, 79 ]
+n=12  discriminants=[ 252, 4092 ]  fields=[ 7, 1023 ]
+Part 4 passed.
+Direct lattice tests = 6208, directions checked = 1450
+Gram matrices = 97, admitting N = 59, pairs = 592, discarded = 250
+194 pairs have 3 reflection directions.
+116 pairs have 5 reflection directions.
+32 pairs have 9 reflection directions.
+Every remaining direction has an orthogonal partner.
+Self-duality, both block identities and the two parity generators passed.
+Part 5 passed.
+The changes of variables for Comalada's four curves passed.
+Dyadic obstruction for the unique candidate triple = 74.
+Residues of 16/s modulo (139,w-64) [ 24, 24, 47, 47, 92, 108, 113, 115, 117, 134 ]
+Product of the 220 factors modulo 139 = 21
+Hyperelliptic obstruction verified on 220 triples in K and modulo 139.
+Part 6 passed.
+All six parts passed.
+
+# 4.7s · Magma V2.30-1 | 3.54s | 32.09MB | seed 1781607689
