@@ -20,7 +20,36 @@ SetAssertions(1);
 // PART 1. Polynomial identities in Sections 3, 4 and 6.
 SetColumns(0);
 F6<A,B,C,Ap,Bp,Cp> := FunctionField(Rationals(),6);
-detM := Determinant(Matrix(F6,3,3,[2*A,Cp,Bp,Cp,2*B,Ap,Bp,Ap,2*C]));
+GM := Matrix(F6,3,3,[2*A,Cp,Bp,Cp,2*B,Ap,Bp,Ap,2*C]);
+detM := Determinant(GM);
+// Proposition 3.1 and the conic in Proposition 4.2.
+ADP<xg,yg,zg> := PolynomialRing(F6,3);
+GQ := A*xg^4+B*yg^4+C*zg^4+Ap*yg^2*zg^2+Bp*xg^2*zg^2+Cp*xg^2*yg^2;
+coord := [xg,yg,zg];
+grad := [Derivative(GQ,i) : i in [1..3]];
+assert &+[coord[i]*grad[i] : i in [1..3]] eq 4*GQ;
+for i in [1..3] do
+    assert grad[i] eq 2*coord[i]*(&+[GM[i,j]*coord[j]^2 : j in [1..3]]);
+end for;
+// The three binary Sylvester determinants in the resultant product.
+binRes := [];
+for row in [<B,C,Ap>,<A,C,Bp>,<A,B,Cp>] do
+    p := 2*row[1]; q := 2*row[2]; t := row[3];
+    sm := Matrix(F6,4,4,[p,0,t,0,0,p,0,t,t,0,q,0,0,t,0,q]);
+    Append(~binRes,Determinant(sm));
+end for;
+assert binRes eq [(Ap^2-4*B*C)^2,(Bp^2-4*A*C)^2,(Cp^2-4*A*B)^2];
+d27 := -2^13*(2*A)*(2*B)*(2*C)*(&*binRes)*detM^4;
+assert d27 eq -2^16*A*B*C*((Ap^2-4*B*C)*(Bp^2-4*A*C)*(Cp^2-4*A*B))^2*detM^4;
+// Squared coordinates of the parametrised conic. The middle coordinate
+// before squaring is i*(1+t^2), where i^2 = -1.
+ADU<tt> := PolynomialRing(Rationals());
+xx := (1-tt^2)^2; yy := -(1+tt^2)^2; zz := 4*tt^2;
+assert xx+yy+zz eq 0;
+assert xx*yy+yy*zz+zz*xx eq -(tt^8+14*tt^4+1);
+print "Ciani gradients, binary resultants and conic parametrisation passed.";
+
+// Ciani coefficients and reconstruction in Lemmas 6.1 and 6.2.
 U := Cp^2-4*A*B; V := Bp^2-4*A*C; T := Ap^2-4*B*C;
 ac := [U*V,U*T,V*T];
 beta := [2*Bp*Cp-4*A*Ap,2*Ap*Cp-4*B*Bp,2*Ap*Bp-4*C*Cp];
@@ -281,6 +310,7 @@ for idx in [1..#alist] do
     assert Evaluate(Fh,[U+b*V,U-b*V,2*W]) eq DForm(ah,uh,U,V,W);
     assert Determinant(Matrix(H,3,3,[b,0,0, 0,1,0, 0,0,1])) ne 0;
     assert Determinant(Matrix(H,3,3,[1,b,0, 1,-b,0, 0,0,2])) ne 0;
+    print "  Both twist isomorphisms over H verified.";
     verified +:= 3;
 end for;
 assert #forms eq 12 and verified eq 12;
@@ -294,6 +324,14 @@ assert #G4 eq 24 and Order(permX) eq 2 and Order(permXY) eq 2;
 assert #[i : i in [1..4] | i^permX eq i] eq 0;
 assert #[i : i in [1..4] | i^permXY eq i] eq 2;
 assert Sort([cl[2] : cl in Classes(G4) | cl[1] le 2]) eq [1,3,6];
+
+// The rational automorphism groups of the twists in Theorem 5.8.
+CX := Centralizer(G4,permX);
+CT := Centralizer(G4,permXY);
+assert #CX eq 8 and #CT eq 4;
+assert Sort([Order(v) : v in CX]) eq [1,2,2,2,2,2,4,4];
+assert Sort([Order(v) : v in CT]) eq [1,2,2,2];
+print "Orders of rational automorphism groups for C_a, C_a^chi and D_a:",[#G4,#CX,#CT];
 
 // Auxiliary point counts at both primes over 37 for all twelve forms.
 k37 := GF(37);
@@ -334,12 +372,15 @@ iv := Inv46(-2*p0,p0^2-4*q0); mu := (23-3*w)/2;
 cc := EllCoeff(alist[1]);
 assert Inv46(cc[1],cc[2]) eq [mu^4*iv[1],mu^6*iv[2]];
 
+print "The conjugate isomorphisms and the degree-two isogeny in Proposition 5.9 passed.";
+
 // Theorem B. Check the traces at 2 and the genus bound.
 assert counts eq [3-3*1,5-3*(1^2-4),9-3*(1^3-6*1)];
 for tr in [-1,1] do
     assert tr^2-4 eq -3 and (tr^2-4)^2-8 eq 1;
 end for;
 assert 5+3*2 gt 2*(4+1) and 5+3*3 eq 17-3;
+print "Frobenius traces at 2 and the genus bound in Theorem B passed.";
 print "Part 2 passed.";
 
 // PART 3. Reconstruction for Theorem C and the marked elliptic quotients in Sections 8 and 9.
@@ -489,8 +530,8 @@ procedure CheckField(d,ns,nq,nzero,ngood)
         end for;
       end for;
     end for;
-    printf "d=%o  roots=%o  candidates=%o  zero=%o  survivors=%o\n",
-           d,#sig,count,zeros,#good;
+    printf "d=%o  roots=%o  triples=%o  choices=%o  zero=%o  odd_rejections=%o  survivors=%o\n",
+           d,#sig,triples,count,zeros,count-zeros-#good,#good;
     assert triples eq Binomial(ns+2,3);
     assert count eq nq and zeros eq nzero and #good eq ngood;
     if d eq 65 then
@@ -524,6 +565,7 @@ CheckField(41,10,184,2,0);
 CheckField(65,10,184,0,8);
 CheckField(77,2,0,0,0);
 CheckField(86,1,0,0,0);
+print "The eight survivors for d = 65 agree, with multiplicity one, with C_a and D_a.";
 print "Part 3 passed.";
 
 // PART 4. The class group obstruction, the field H and descent.
@@ -600,6 +642,7 @@ assert Rank(Matrix(GF(2),4,4,[1,1,1,1,0,0,1,1,0,1,0,1] cat signs)) eq 4;
 assert {i^2 mod 8 : i in [1,3,5,7]} eq {1};
 assert 5 mod 8 notin {1,7};
 assert {a mod 8 : a in [0..15] | (a^2-65) mod 16 eq 0} eq {1,7};
+print "The case d = 1023 and the rank-four unit signature matrix passed.";
 print "Part 4 passed.";
 
 // PART 5. The integral lattices and the reflections (Proposition 8.5).
@@ -890,5 +933,40 @@ ak := 3*(-1+d7)/2;
 pr7 := Factorization(7*MaximalOrder(Km7));
 assert #pr7 eq 1 and pr7[1][2] eq 2;
 assert [Valuation(ak+j,pr7[1][1]) : j in [-2,1,2]] eq [1,0,0];
+print "Four exceptional norms in Proposition 9.5 and Klein valuations [1,0,0] passed.";
+
+// A permutation model of the group in Proposition 9.5.
+// AT, AR and AP represent z, r and h respectively.
+AS := Sym(4);
+AT := AS![2,1,4,3]; AP := AS![2,1,3,4];
+AR := AS![3,4,2,1];
+assert AR^2 eq AT and AP*AR*AP eq AR^(-1);
+AD := sub<AS|AR,AP>;
+assert #AD eq 8 and Centralizer(AS,AT) eq AD;
+
+// On the quotient by the central involution in Proposition 9.5,
+// normalise the discriminant of the equation in Z^2 to be monic.
+AD2<av,bv> := FunctionField(Rationals(),2);
+ADT<tx> := PolynomialRing(AD2);
+coef := av-bv^2/4;
+branch := tx^4+coef*tx^2+1;
+assert bv^2*tx^2-4*(tx^4+av*tx^2+1) eq -4*branch;
+assert Discriminant(branch) eq 16*(coef^2-4)^2;
+assert branch-(2+coef) eq (tx^2-1)*(tx^2+coef+1);
+assert branch-(2-coef) eq (tx^2+1)*(tx^2+coef-1);
+// The image of a generating pair under an automorphism of AD that
+// acts trivially on AD/<AT> has the form (AT^i*AR,AT^j*AP).
+swapped := [];
+for i,j in [0,1] do
+    rot := AT^i*AR; refl := AT^j*AP;
+    assert rot^2 eq AT and refl^2 eq (AS!1) and refl*rot*refl eq rot^(-1);
+    if refl ne AP and rot*refl ne AR*AP then
+        assert rot eq AR and refl eq AT*AP;
+        Append(~swapped,<i,j>);
+    end if;
+end for;
+assert swapped eq [<0,1>];
+assert AR*AP*AR^(-1) eq AT*AP and AR*(AT*AP)*AR^(-1) eq AP;
+print "The dihedral branch polynomial and the action interchanging both pairs passed.";
 print "Part 6 passed.";
 print "All six parts passed.";

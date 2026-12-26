@@ -19,3 +19,6 @@ Remaining pairs by number of directions: [(3, 194), (5, 116), (9, 32)]
 Every direction for each remaining pair has a perpendicular partner.
 The obstruction also holds modulo (139, sqrt(65)-64).
 No hyperelliptic triple among 220 unordered triples.
+Reconstruction.csv verified (723 rows).
+Lattices.csv verified (592 rows).
+Directions.csv verified (1450 rows).
