@@ -12,17 +12,16 @@ The proof that the five branch values have the required specialisations is in th
 
 ## Smooth plane quartics
 
-The following portions of [GenusThree.m](GenusThree.m) are used in the revised manuscript. The section numbers in its original comments refer to the earlier text.
+[Quartics.m](Quartics.m) contains the calculations for the plane quartics. The final comment gives the output of a complete run in Magma V2.30-1.
 
-| Calculation | Source |
+| Part | Calculation |
 | --- | --- |
-| Ciani discriminant, elliptic quotients, changes of variables at 2 and reconstruction identities | [Part 1](GenusThree.m#L20-L119) |
-| Local models, point counts, Hilbert class field, twists and elliptic isogenies | [Part 2](GenusThree.m#L120-L375) |
-| Marked quotients and reconstruction over the nine real quadratic fields | [Part 3](GenusThree.m#L386-L570) |
-| Signatures of units of the Hilbert class field | [Unit calculations](GenusThree.m#L620-L644) |
-| Four exceptional norms, the Klein quartic and the dihedral action | [Final calculations](GenusThree.m#L913-L970) |
+| [1](Quartics.m#L20-L119) | Ciani discriminant, elliptic quotients, changes of variables at 2 and reconstruction identities |
+| [2](Quartics.m#L120-L370) | Local models, point counts, Hilbert class field, twists and elliptic isogenies |
+| [3](Quartics.m#L371-L555) | Marked quotients and reconstruction over nine real quadratic fields |
+| [4](Quartics.m#L556-L644) | Unit signatures, the four exceptional norms, the Klein quartic and the dihedral action |
 
-The [recorded output](MagmaOutput.txt) is for the entire original file. [CheckReconstruction.py](CheckReconstruction.py) independently checks the reconstruction with exact rational arithmetic. The [table](Reconstruction.csv) records 517 unordered triples. There are 311 nonsquare products and 206 square products with two choices each. Of the 412 signed choices, two have zero parameter and 402 fail the odd valuation test. All eight remaining rows occur over the field of discriminant 65.
+[CheckReconstruction.py](CheckReconstruction.py) independently checks the reconstruction with exact rational arithmetic. The [table](Reconstruction.csv) records 517 unordered triples. There are 311 nonsquare products and 206 square products with two choices each. Of the 412 signed choices, two have zero parameter and 402 fail the odd valuation test. All eight remaining rows occur over the field of discriminant 65.
 
 ## Running the checks
 
@@ -30,8 +29,10 @@ Run the two Magma files separately, or paste each into a fresh [Magma Calculator
 
 ```sh
 magma -b Hyperelliptic.m
-magma -b GenusThree.m
+magma -b Quartics.m
 python3 CheckReconstruction.py
 ```
+
+## Earlier version
 
 The [earlier guide and complete calculations](https://github.com/mmsadek-web/GenusThreeEGR/tree/da624f57f1bce9deb340d85d1ec91576b089a15f) remain available. In particular, the earlier hyperelliptic obstruction concerns three genus-one quotients all defined over the ground field. In the four examples above two of the three quotients are interchanged by Galois. The older lattice tables and the general polarisation argument are independent of the construction and classification in this revision.
