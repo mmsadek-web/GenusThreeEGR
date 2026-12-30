@@ -212,9 +212,6 @@ assert &and[Norm(x[1]) eq 4 and x[2] eq 1 : x in Factorization(2*OH)];
 for p in [3,5] do
     assert &and[Norm(x[1]) ge 9 : x in Factorization(p*OH)];
 end for;
-// Odd alternating Taylor truncation bounds exp(-6.7/16) from below.
-lower := &+[(-67/160)^i/Factorial(i) : i in [0..5]];
-assert lower gt 0 and ((64/5)*lower)^2 gt 65;
 assert Degree(H) eq 2*Degree(K);
 assert Discriminant(OH) eq Discriminant(OK)^2;
 // disc(O_H) = disc(O_K)^2 * N(relative discriminant), so the relative discriminant has norm 1

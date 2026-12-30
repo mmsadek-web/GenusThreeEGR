@@ -1,38 +1,59 @@
 # Genus three curves with everywhere good reduction over quadratic fields
 
-**Mohammad Sadek** · Computational supplement
+Computations accompanying the paper by Mohammad Sadek.
 
-The manuscript gives four hyperelliptic curves and twelve smooth plane quartics over the real quadratic field of discriminant 65. The two groups of examples require different calculations.
+The paper gives four hyperelliptic curves and twelve smooth plane quartics over the real quadratic field of discriminant 65. They give six geometric isomorphism classes. Theorem B determines all the curves of genus three over this field with everywhere good reduction and more than four geometric automorphisms.
 
-## Hyperelliptic curves
+## Reproducing the calculations
 
-[Hyperelliptic.m](Hyperelliptic.m) is self-contained. It checks both conjugate equations and both twists, parametrises the two conics, and verifies that each resulting octic is squarefree and has genus three. It checks the unit identities used at odd primes, the conic at infinity at both dyadic primes, the invariant distinguishing the two geometric classes, the finite list of norms and the count of unramified twists. The last comment records the output from Magma V2.30-1.
-
-The proof that the five branch values have the required specialisations is in the paper. The program checks the arithmetic after this reduction. No height bound on the units is used.
-
-## Smooth plane quartics
-
-[Quartics.m](Quartics.m) contains the calculations for the plane quartics. The final comment gives the output of a complete run in Magma V2.30-1.
-
-| Part | Calculation |
-| --- | --- |
-| [1](Quartics.m#L20-L119) | Ciani discriminant, elliptic quotients, changes of variables at 2 and reconstruction identities |
-| [2](Quartics.m#L120-L370) | Local models, point counts, Hilbert class field, twists and elliptic isogenies |
-| [3](Quartics.m#L371-L555) | Marked quotients and reconstruction over nine real quadratic fields |
-| [4](Quartics.m#L556-L644) | Unit signatures, the four exceptional norms, the Klein quartic and the dihedral action |
-
-[CheckReconstruction.py](CheckReconstruction.py) independently checks the reconstruction with exact rational arithmetic. The [table](Reconstruction.csv) records 517 unordered triples. There are 311 nonsquare products and 206 square products with two choices each. Of the 412 signed choices, two have zero parameter and 402 fail the odd valuation test. All eight remaining rows occur over the field of discriminant 65.
-
-## Running the checks
-
-Run the two Magma files separately, or paste each into a fresh [Magma Calculator](https://magma-maths.org/calc/) session. Keep assertions enabled. The Python script uses the standard library and requires Python 3.9 or later.
+Run the two Magma files separately, with assertions enabled. Each is self-contained. They can also be pasted into the [Magma calculator](https://magma-maths.org/calc/). The final comments give the output for comparison.
 
 ```sh
 magma -b Hyperelliptic.m
 magma -b Quartics.m
-python3 CheckReconstruction.py
 ```
 
-## Earlier version
+For the independent checks, use Python 3.9 or later with the standard library. Keep the three programs and the CSV file in the same directory. Run without optimisation so that assertions are executed.
 
-The [earlier guide and complete calculations](https://github.com/mmsadek-web/GenusThreeEGR/tree/da624f57f1bce9deb340d85d1ec91576b089a15f) remain available. In particular, the earlier hyperelliptic obstruction concerns three genus-one quotients all defined over the ground field. In the four examples above two of the three quotients are interchanged by Galois. The older lattice tables and the general polarisation argument are independent of the construction and classification in this revision.
+```sh
+python3 CheckReconstruction.py
+python3 CheckQuotients.py
+python3 BuildTables.py
+```
+
+The last command compares every entry with the published table. To regenerate it instead, run `python3 BuildTables.py --write`.
+
+## Where each calculation is used
+
+| Manuscript | Files | Calculation |
+| --- | --- | --- |
+| Sections 3–4 | [Hyperelliptic.m](Hyperelliptic.m) | The conic and octics, the models at both primes over 2, the unit identities, the geometric classes, the two twists and the norm equations for the five branch values |
+| Sections 5–6 | [Quartics.m](Quartics.m), parts 1 and 2 | Discriminant factors, the Jacobian of an even quartic, changes of coordinates at 2, the eight branch points at 7 and point counts in characteristic two |
+| Theorem A and Section 7 | [Quartics.m](Quartics.m), part 2 | Prime ideal factorisations, smooth models, twists, rational automorphism groups, elliptic isogenies and the point count in Corollary 7.10 |
+| Proposition 7.11 | [Hyperelliptic.m](Hyperelliptic.m) and [CheckQuotients.py](CheckQuotients.py) | The degree-three isogeny to the conjugate elliptic curve, the multiplier −3 and the reductions at 29 and 61. The Python program also verifies the rational map by polynomial interpolation. |
+| Theorem C and Section 8 | [Quartics.m](Quartics.m), parts 1 and 3, and [CheckReconstruction.py](CheckReconstruction.py) | Reconstruction identities, the marked quotients over nine real quadratic fields and all the signed choices |
+| Sections 2 and 9 | [Quartics.m](Quartics.m), part 4 | Unit signatures and local square classes, the four exceptional norms, the Klein quartic parameter and the action of the dihedral group |
+| Lemma 9.4 and Proposition 9.5 | [CheckQuotients.py](CheckQuotients.py) | The two diagrams of 2-isogenies over the field of discriminant 65, the characteristic polynomials modulo three and the degrees in the argument for the group of order six |
+
+The programs use the classifications of elliptic curves cited in the paper. The coefficients in Comalada’s table are used to compute the invariants. The two diagrams are recomputed from the twelve equations and compared with [Kagawa, Appendix B](https://www.ritsumei.ac.jp/~kagawa/kagawa.pdf). The proofs concerning specialisation, descent and the kernel of the isogeny in Proposition 9.5 are in the paper.
+
+## Reconstruction from the elliptic quotients
+
+[Reconstruction.csv](Reconstruction.csv) records the calculation in Section 8. The columns `d` and `triple` identify an unordered triple with repetition, and `w` denotes the square root of `d`. Read the columns as text to preserve the exact fractions.
+
+| d | Triples | Signed choices | Zero λ | Odd valuation | Retained |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 6 | 10 | 0 | 0 | 0 | 0 |
+| 7 | 56 | 44 | 0 | 44 | 0 |
+| 14 | 4 | 0 | 0 | 0 | 0 |
+| 22 | 1 | 0 | 0 | 0 | 0 |
+| 38 | 1 | 0 | 0 | 0 | 0 |
+| 41 | 220 | 184 | 2 | 182 | 0 |
+| 65 | 220 | 184 | 0 | 176 | 8 |
+| 77 | 4 | 0 | 0 | 0 | 0 |
+| 86 | 1 | 0 | 0 | 0 | 0 |
+| **Total** | **517** | **412** | **2** | **402** | **8** |
+
+There is one row for each of the 311 nonsquare products. The other 206 triples give two rows each, one for each sign of the square root. This gives 723 rows in all. Filter `outcome` for `retained` to see the eight quadruples in Proposition 8.4. The two models for each parameter are geometrically isomorphic.
+
+For each exclusion by an odd valuation, `test` indicates whether the obstruction comes from the norm or the rational content. The column `nonsquare` gives an integer witnessing the obstruction. The function `even_at_odd_primes` explains the test. Magma checks the valuations by factoring the fractional ideal directly.

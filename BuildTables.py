@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Reproduce the finite lists for Sections 6 and 8, using Python 3.9+.
+"""Reproduce Reconstruction.csv for Section 8 with Python 3.9 or later.
 
-Run python3 BuildTables.py to check the three CSV files and
-python3 BuildTables.py --write to generate them. Only the two Python
-checks from this repository and the standard library are required.
+Run python3 BuildTables.py to compare every row with the published file.
+Run python3 BuildTables.py --write to regenerate it. Keep this script in
+the same directory as CheckReconstruction.py.
 """
 import argparse
 import csv
@@ -14,7 +14,6 @@ from math import comb, gcd, isqrt, lcm
 from pathlib import Path
 
 import CheckReconstruction as rec
-import CheckSplit as split
 
 
 def exact(x):
@@ -117,48 +116,6 @@ def reconstruction():
     assert survivors == Counter(models.keys())
 
 
-def entries(A):
-    return A[0][0], A[1][1], A[2][2], A[0][1], A[0][2], A[1][2]
-
-
-def lattices():
-    cases = [("case", "a", "b", "c", "d", "e", "f", "N11", "N22", "N33",
-              "N12", "N13", "N23", "outcome", "t1", "t2", "t3", "directions")]
-    witnesses = [("case", "t1", "t2", "t3", "w1", "w2", "w3", "norm_t", "norm_w")]
-    sizes = Counter()
-    grams = list(split.gram_matrices())
-    assert len(grams) == len({R for R, S in grams}) == 97
-    for R, S in grams:
-        matrices = list(split.admissible_matrices(R, S))
-        if not matrices:
-            continue
-        candidates = sorted(split.directions(R, S))
-        for N in matrices:
-            case = len(cases)
-            base = (case, *entries(R), *entries(N))
-            projections = [t for t, U in candidates if split.divisible(U, 2)
-                           and split.preserves(split.scale_matrix(1, U, 2), N)]
-            if projections:
-                cases.append(base + ("discarded", *projections[0], ""))
-                sizes[0] += 1
-                continue
-            normals = [t for t, U in candidates if split.preserves(U, N)]
-            assert normals and len(set(normals)) == len(normals)
-            cases.append(base + ("retained", "", "", "", len(normals)))
-            sizes[len(normals)] += 1
-            for t in normals:
-                v = split.apply_matrix(R, t)
-                w = next(w for w in normals if split.dot(v, w) == 0)
-                u = split.apply_matrix(R, w)
-                assert split.dot(t, u) == 0
-                witnesses.append((case, *t, *w, split.dot(t, v), split.dot(w, u)))
-    assert len({row[1:7] for row in cases[1:]}) == 59
-    assert len({row[1:13] for row in cases[1:]}) == 592
-    assert sizes == {0: 250, 3: 194, 5: 116, 9: 32}
-    assert len(witnesses) - 1 == 1450
-    return cases, witnesses
-
-
 def save_or_compare(name, rows, count, write):
     assert len(rows) == count+1
     assert all(len(row) == len(rows[0]) for row in rows)
@@ -176,10 +133,7 @@ def save_or_compare(name, rows, count, write):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true",
-                        help="write the three tables alongside this script")
+                        help="write the reconstruction table alongside this script")
     args = parser.parse_args()
     choices = list(reconstruction())
-    cases, witnesses = lattices()
     save_or_compare("Reconstruction.csv", choices, 723, args.write)
-    save_or_compare("Lattices.csv", cases, 592, args.write)
-    save_or_compare("Directions.csv", witnesses, 1450, args.write)

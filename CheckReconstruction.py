@@ -278,37 +278,8 @@ def reconstruct(d, expected):
     return set(rows)
 
 
-def obstruction():
-    # For discriminant class [-1], N(1+x^2)=t^2+(m-1)^2.
-    expected = {3: {8: 2}, 6: {28: 7, 60: 15}, 9: {188: 47, 316: 79},
-                12: {252: 7, 4092: 1023}}
-    pairs = []
-    for n, row in expected.items():
-        found = {}
-        for t in range(isqrt(2**n)+1):
-            u = isqrt(2**n-t*t)
-            if t*t+u*u != 2**n:
-                continue
-            for m in {1-u, 1+u}:
-                D = t*t - 4*m
-                assert D != 0
-                if D > 0:
-                    k = max(i for i in range(1, isqrt(D)+1) if D % (i*i) == 0)
-                    found[D] = D//(k*k)
-        assert row == found
-        # d=1023. Take b >= 0 up to conjugacy, 2*b*sqrt(d) < 2^n.
-        for b in range(isqrt(4**n//(4*1023))+1):
-            a = isqrt(2**n + 1023*b*b)
-            if a*a-1023*b*b == 2**n and (a-1)**2 > 1023*b*b:
-                pairs.append((a, b))
-    assert pairs == [(8, 0), (64, 0), (2048, 64)]
-    w = Quad(1023, 0, 1)
-    assert 1-(2048+64*w) == -(32+w)**2
-    print("Class group obstruction checked, including d = 1023.")
-
-
 def local_models():
-    """The changes of variables of Sections 4 and 5."""
+    """The changes of variables of Sections 6 and 7."""
     def S(x, y, z):
         return x*x*y*y + y*y*z*z + z*z*x*x
 
@@ -444,5 +415,4 @@ if __name__ == '__main__':
     for field, totals in counts.items():
         numbers.update(reconstruct(field, totals))
     assert numbers == set(range(1, 47))
-    obstruction()
     print("All reconstruction checks passed.")
