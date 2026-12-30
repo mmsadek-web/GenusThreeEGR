@@ -365,7 +365,7 @@ assert 5+3*3 eq 14 and 14 gt 2*(4+1);
 print "Frobenius traces and the bound for hyperelliptic curves passed.";
 print "Part 2 passed.";
 
-// PART 3. Reconstruction for Theorem C and the marked elliptic quotients in Sections 8 and 9.
+// PART 3. Reconstruction for Theorem C and the marked elliptic quotients in Section 8.
 SetColumns(0);
 function JData(K,w,d)
     // Coefficients (A,B) in y^2=x(x^2+Ax+B) from Comalada, Section 5.
@@ -550,7 +550,7 @@ CheckField(86,1,0,0,0);
 print "The eight survivors for d = 65 agree, with multiplicity one, with C_a and D_a.";
 print "Part 3 passed.";
 
-// PART 4. Lemma 2.3 and the descent in Section 9.
+// PART 4. Unit signatures in Lemma 2.3 and the Klein quartic in Lemma 7.4.
 SetColumns(0);
 // The field H and the four unit signatures.
 Rt<t> := PolynomialRing(Rationals());
@@ -574,73 +574,18 @@ for i in [1,-1] do
 end for;
 assert signs eq [1,1,1,0];
 assert Rank(Matrix(GF(2),4,4,[1,1,1,1,0,0,1,1,0,1,0,1] cat signs)) eq 4;
-assert {i^2 mod 8 : i in [1,3,5,7]} eq {1};
-assert 5 mod 8 notin {1,7};
-assert {a mod 8 : a in [0..15] | (a^2-65) mod 16 eq 0} eq {1,7};
-print "Unit signatures and dyadic square classes passed.";
-K<w> := QuadraticField(65);
-// The ten parameters in Lemma 8.3.
-P<t> := PolynomialRing(K);
-e := 8+w;
-js := [K|17^3,257^3,7216+833*w,7216-833*w,(256*e^2+1/e)^3,(256/e^2-e)^3];
-sig := {K|};
-for j in js do
-    for v in Roots(256*(t+1)^3-j*t) do Include(~sig,v[1]); end for;
-end for;
-assert #sig eq 10;
-
-// The four exceptional parameters in Proposition 9.3.
-for s0 in [(49+17*w)/32,(49-17*w)/32,256*e^3,-256/e^3] do
-    assert s0 in sig;
-    expect := (256*(s0+1)^3/s0 in {7216+833*w,7216-833*w})
-               select -49/4 else -261121/256;
-    assert Norm(4+16/s0) eq expect;
-end for;
+print "Unit signatures passed.";
 // The Klein quartic parameter in Lemma 7.4.
 Km7<d7> := QuadraticField(-7);
 ak := 3*(-1+d7)/2;
 pr7 := Factorization(7*MaximalOrder(Km7));
 assert #pr7 eq 1 and pr7[1][2] eq 2;
 assert [Valuation(ak+j,pr7[1][1]) : j in [-2,1,2]] eq [1,0,0];
-print "Four exceptional norms in Proposition 9.3 and Klein valuations [1,0,0] passed.";
-
-// A permutation model of the group in Proposition 9.3.
-// AT, AR and AP represent z, r and h respectively.
-AS := Sym(4);
-AT := AS![2,1,4,3]; AP := AS![2,1,3,4];
-AR := AS![3,4,2,1];
-assert AR^2 eq AT and AP*AR*AP eq AR^(-1);
-AD := sub<AS|AR,AP>;
-assert #AD eq 8 and Centralizer(AS,AT) eq AD;
-
-// On the quotient by the central involution in Proposition 9.3,
-// normalise the discriminant of the equation in Z^2 to be monic.
-AD2<av,bv> := FunctionField(Rationals(),2);
-ADT<tx> := PolynomialRing(AD2);
-coef := av-bv^2/4;
-branch := tx^4+coef*tx^2+1;
-assert bv^2*tx^2-4*(tx^4+av*tx^2+1) eq -4*branch;
-assert Discriminant(branch) eq 16*(coef^2-4)^2;
-assert branch-(2+coef) eq (tx^2-1)*(tx^2+coef+1);
-assert branch-(2-coef) eq (tx^2+1)*(tx^2+coef-1);
-// The image of a generating pair under an automorphism of AD that
-// acts trivially on AD/<AT> has the form (AT^i*AR,AT^j*AP).
-swapped := [];
-for i,j in [0,1] do
-    rot := AT^i*AR; refl := AT^j*AP;
-    assert rot^2 eq AT and refl^2 eq (AS!1) and refl*rot*refl eq rot^(-1);
-    if refl ne AP and rot*refl ne AR*AP then
-        assert rot eq AR and refl eq AT*AP;
-        Append(~swapped,<i,j>);
-    end if;
-end for;
-assert swapped eq [<0,1>];
-assert AR*AP*AR^(-1) eq AT*AP and AR*(AT*AP)*AR^(-1) eq AP;
-print "The dihedral branch polynomial and the action interchanging both pairs passed.";
+print "Klein valuations [1,0,0] passed.";
 print "Part 4 passed.";
 print "All four parts passed.";
 
-/* Magma Online Calculator
+/* Expected output from the Magma Online Calculator
 Ciani gradients, binary resultants and conic parametrisation passed.
 Part 1 passed.
 Characteristic 2 special fibre is geometrically smooth.
@@ -680,10 +625,8 @@ d=77  roots=2  triples=4  choices=0  zero=0  odd_rejections=0  survivors=0
 d=86  roots=1  triples=1  choices=0  zero=0  odd_rejections=0  survivors=0
 The eight survivors for d = 65 agree, with multiplicity one, with C_a and D_a.
 Part 3 passed.
-Unit signatures and dyadic square classes passed.
-Four exceptional norms in Proposition 9.3 and Klein valuations [1,0,0] passed.
-The dihedral branch polynomial and the action interchanging both pairs passed.
+Unit signatures passed.
+Klein valuations [1,0,0] passed.
 Part 4 passed.
 All four parts passed.
-3.1s · Magma V2.30-1 | 1.53s | 32.09MB | seed 2496471265
 */

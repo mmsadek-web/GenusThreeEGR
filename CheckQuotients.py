@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Arithmetic for Sections 4, 7 and 9 of Genus three curves with everywhere
+"""Arithmetic for Sections 4, 7 and 10 of Genus three curves with everywhere
 good reduction over quadratic fields. Use Python 3.9+ with assertions enabled.
 
 This script uses the rational arithmetic and the table of elliptic curves in
@@ -156,7 +156,7 @@ def iso(source, target):
 
 
 def diagrams():
-    # Lemma 9.4. Compute the rational 2-isogenies from each listed model.
+    # Lemma 10.1. Compute the rational 2-isogenies from each listed model.
     rows = comalada(65, w)
     assert set(rows) == set(range(29, 41))
     graph = {i: set() for i in rows}
@@ -187,7 +187,7 @@ def diagrams():
         print(f"Central edge {center}--{other}, leaves {sorted(left)} and {sorted(right)}.")
     for t in (-1, 1):
         assert all((x*x-t*x+2) % 3 for x in range(3))
-    # Proposition 9.5. Check the kernel and the degrees left by the Gram matrix.
+    # Proposition 10.2. Check the kernel and the degrees left by the Gram matrix.
     ker = {(x, y) for x, y in product(range(3), repeat=2)
            if (2*x-y) % 3 == (2*y-x) % 3 == 0}
     assert ker == {(x, -x % 3) for x in range(3)}

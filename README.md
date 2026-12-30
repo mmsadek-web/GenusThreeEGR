@@ -2,22 +2,24 @@
 
 Computations accompanying the paper by Mohammad Sadek.
 
-The paper gives four hyperelliptic curves and twelve smooth plane quartics over the real quadratic field of discriminant 65. They give six geometric isomorphism classes. Theorem B determines all the curves of genus three over this field with everywhere good reduction and more than four geometric automorphisms.
+The four hyperelliptic curves and twelve smooth plane quartics in Theorem A have everywhere good reduction over the real quadratic field K of discriminant 65. They fall into six geometric isomorphism classes. Theorem B shows that they exhaust the curves of genus three over K whose Jacobians have everywhere good reduction and which have two distinct geometric involutions with quotients of genus one. Neither involution is required to be defined over K.
 
 ## Reproducing the calculations
 
-Run the two Magma files separately, with assertions enabled. Each is self-contained. They can also be pasted into the [Magma calculator](https://magma-maths.org/calc/). The final comments give the output for comparison.
+Run the three Magma files separately, with assertions enabled. Each is self-contained. They can also be pasted into the [Magma calculator](https://magma-maths.org/calc/). The final comments give the output for comparison.
 
 ```sh
 magma -b Hyperelliptic.m
 magma -b Quartics.m
+magma -b CheckGeometric.m
 ```
 
-For the independent checks, use Python 3.9 or later with the standard library. Keep the three programs and the CSV file in the same directory. Run without optimisation so that assertions are executed.
+For the independent checks, use Python 3.9 or later with the standard library. Keep the four Python programs and the CSV file in the same directory. Run without optimisation so that assertions are executed.
 
 ```sh
 python3 CheckReconstruction.py
 python3 CheckQuotients.py
+python3 CheckGeometric.py
 python3 BuildTables.py
 ```
 
@@ -32,12 +34,13 @@ The last command compares every entry with the published table. To regenerate it
 | Theorem A and Section 7 | [Quartics.m](Quartics.m), part 2 | Prime ideal factorisations, smooth models, twists, rational automorphism groups, elliptic isogenies and the point count in Corollary 7.10 |
 | Proposition 7.11 | [Hyperelliptic.m](Hyperelliptic.m) and [CheckQuotients.py](CheckQuotients.py) | The degree-three isogeny to the conjugate elliptic curve, the multiplier −3 and the reductions at 29 and 61. The Python program also verifies the rational map by polynomial interpolation. |
 | Theorem C and Section 8 | [Quartics.m](Quartics.m), parts 1 and 3, and [CheckReconstruction.py](CheckReconstruction.py) | Reconstruction identities, the marked quotients over nine real quadratic fields and all the signed choices |
-| Sections 2 and 9 | [Quartics.m](Quartics.m), part 4 | Unit signatures and local square classes, the four exceptional norms, the Klein quartic parameter and the action of the dihedral group |
-| Lemma 9.4 and Proposition 9.5 | [CheckQuotients.py](CheckQuotients.py) | The two diagrams of 2-isogenies over the field of discriminant 65, the characteristic polynomials modulo three and the degrees in the argument for the group of order six |
+| Lemmas 2.3 and 7.4 | [Quartics.m](Quartics.m), part 4 | The unit signatures in the Hilbert class field and the valuations of the Klein quartic parameter |
+| Propositions 9.3 and 9.4, Lemma 9.5 and the appendix | [CheckGeometric.m](CheckGeometric.m) and [CheckGeometric.py](CheckGeometric.py) | The two reductions of F, the thirty marked quotients and both reconstruction tests. The first Magma block also checks the dimension and the two Hecke polynomials at 2. |
+| Lemma 10.1 and Proposition 10.2 | [CheckQuotients.py](CheckQuotients.py) | The two diagrams of 2-isogenies over the field of discriminant 65, the characteristic polynomials modulo three and the degrees in the argument for the group of order six |
 
-The programs use the classifications of elliptic curves cited in the paper. The coefficients in Comalada’s table are used to compute the invariants. The two diagrams are recomputed from the twelve equations and compared with [Kagawa, Appendix B](https://www.ritsumei.ac.jp/~kagawa/kagawa.pdf). The proofs concerning specialisation, descent and the kernel of the isogeny in Proposition 9.5 are in the paper.
+The programs use the classifications of elliptic curves cited in the paper. The coefficients in Comalada’s table are used to compute the invariants. The two diagrams are recomputed from the twelve equations and compared with [Kagawa, Appendix B](https://www.ritsumei.ac.jp/~kagawa/kagawa.pdf). The proofs concerning specialisation, descent and the kernel of the isogeny in Proposition 10.2 are in the paper.
 
-## Reconstruction from the elliptic quotients
+## Reconstruction over quadratic fields
 
 [Reconstruction.csv](Reconstruction.csv) records the calculation in Section 8. The columns `d` and `triple` identify an unordered triple with repetition, and `w` denotes the square root of `d`. Read the columns as text to preserve the exact fractions.
 
@@ -57,3 +60,18 @@ The programs use the classifications of elliptic curves cited in the paper. The 
 There is one row for each of the 311 nonsquare products. The other 206 triples give two rows each, one for each sign of the square root. This gives 723 rows in all. Filter `outcome` for `retained` to see the eight quadruples in Proposition 8.4. The two models for each parameter are geometrically isomorphic.
 
 For each exclusion by an odd valuation, `test` indicates whether the obstruction comes from the norm or the rational content. The column `nonsquare` gives an integer witnessing the obstruction. The function `even_at_odd_primes` explains the test. Magma checks the valuations by factoring the fractional ideal directly.
+
+## Reconstruction over the Hilbert class field
+
+The field H is obtained by adjoining the square roots of 5 and 13 to the rationals. The proof that there are just two isogeny classes to consider is in Section 9. Each block of `CheckGeometric.m` can be run separately. The first uses Hilbert modular forms. The second starts with the three markings on the representatives E, F and the conjugate of F. It closes the sets under a change of marking and a 2-isogeny. The Python program works directly with Weierstrass equations.
+
+The three sets of ten marked parameters give 4,960 unordered triples with repetition. For 1,896 of these the product in Lemma 9.5 is a square in H. Taking both signs gives the following 3,792 choices.
+
+| Condition | Number | Consequence |
+| --- | ---: | --- |
+| λ vanishes | 2 | The two geometric classes of hyperelliptic curves |
+| Some odd prime gives odd valuation of λ | 3,778 | Excluded by Lemma 8.2 |
+| The valuation test holds and all three entries belong to K | 8 | The eight quadruples of Proposition 8.4 |
+| The valuation test holds and some entry lies outside K | 4 | Three distinct entries forming a set which is not stable under conjugation over K |
+
+For the last row, Proposition 10.3 shows why the group action excludes all four choices. The Magma program factors fractional ideals after testing the norm. The Python program uses elementary divisors of multiplication in H. Neither calculation requires a height bound.
