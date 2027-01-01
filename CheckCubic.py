@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit calculation for a transitive action on the three branch values.
+"""Appendix B of the paper by Mohammad Sadek.
 
 Run with Python 3.9 or later. No third-party packages or databases are used.
 The assertions check the finite parts of the argument in the paper.
@@ -109,13 +109,13 @@ UNITS = {
 }
 
 
-
 def check_unit(d):
     X, Y = UNITS[d]
     assert X > 0 and Y > 0 and X*X - d*Y*Y == 4
     assert d % 4 == 1 or (X % 2 == Y % 2 == 0)
     # Some p = 3 mod 4 divides d, excluding units of norm -1.
-    assert any(d % p == 0 for p in (3, 7, 11, 19, 23, 31, 43, 59, 83))
+    assert any(p % 4 == 3 for p in prime_divisors(d))
+    assert symbol(discriminant(d), 2) != 1  # just one prime above 2
     for y in range(1, Y):
         # In the even discriminant case only even y are integral.
         if d % 4 != 1 and y % 2:
@@ -133,11 +133,23 @@ def roots(k, p):
     return [x for x in range(p) if value(k, x) % p == 0]
 
 
+def simple_root(k, p):
+    """At a prime dividing disc(T), check the factorisation (X-i)(X-j)^2."""
+    a, b, _ = CUBICS[k]
+    rr = roots(k, p)
+    assert len(rr) == 2
+    linear = [i for i in rr if (3*i*i + 2*a*i + b) % p]
+    assert len(linear) == 1
+    return linear[0]
+
+
 def check_cubic(k):
     a, b, c = CUBICS[k]
     assert a*a*b*b - 4*b**3 - 4*a**3*c - 27*c*c + 18*a*b*c == -k
     assert fundamental(-k)
     assert all(value(k, x) for x in range(-abs(c), abs(c) + 1))
+    for p in prime_divisors(k):
+        simple_root(k, p)
     # Minkowski gives 8*sqrt(k)/(9*pi) < 400*sqrt(k)/1413 < 4.
     # Every prime ideal in the bound has degree one. Find a generator x-j.
     assert 400**2*k < (4*1413)**2
@@ -176,9 +188,14 @@ def check_ambiguous(d, k):
     if d in (59, 93):
         # An independent norm obstruction from a norm-one unit of T.
         assert k % 4 == 3 and k in (59, 31)
+        i = simple_root(k, k)
+        unit = 2 + i*i if d == 59 else i
+        assert symbol(unit, k) == 1 and symbol(-1, k) == -1
         if d == 59:
             assert p == 2 and D2 == -4 and alpha_norm(k, 2) == 1
             assert r == [1] and (2 + r[0]**2) % 4 == 3
+            residues = {(a*a-d*b*b) % 4 for a, b in product(range(4), repeat=2)}
+            assert residues & {1, 3} == {1}
         else:
             assert p == 3 and D2 == -3 and -CUBICS[k][2] == 1 and r == [2]
     if d == 83:
@@ -325,13 +342,16 @@ def main():
         raise RuntimeError("Run without -O to enable the checks.")
     candidates = fields()
     assert candidates == sorted(TESTS)
-    for d, k in candidates:
+    periods = (36, 4, 8, 8, 4, 24, 208, 3, 6, 6, 72)  # final column of the table
+    assert len(candidates) == len(periods)
+    for (d, k), expected in zip(candidates, periods):
         check_unit(d)
         check_cubic(k)
         check_ambiguous(d, k)
         primes = TESTS[d, k]
         period = lcm(*(len(Order(d, 32 if p == 2 else p).powers(d))
                        for p in primes))
+        assert period == expected, (d, k, period)
         survivors = 0
         for B, sw, su in product((1, 16), (1, -1), (1, -1)):
             tests = [local(d, k, p, B, sw, su) for p in primes]

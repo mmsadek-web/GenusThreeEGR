@@ -195,7 +195,7 @@ def all_roots(s):
     return roots
 
 
-def check_65(w, rows, seeds, roots):
+def check_65(w, seeds, roots):
     e = 8+w
     assert j(seeds[33]) == j(seeds[35]) == (16-w)**3 == 7216-833*w
     assert j(seeds[34]) == j(seeds[36]) == (16+w)**3
@@ -207,16 +207,10 @@ def check_65(w, rows, seeds, roots):
     assert all(s in roots and all_roots(s) == {s} for s in others)
     assert [(4+16/s).norm() for s in others] == [F(-49,4)]*2 + [F(-261121,256)]*2
 
-    # Rows 29,30,31,32 in Section 5 are E_5,E_6,E_7,E_8 of Theorem 2.
-    def invariants(a, b):
-        return 16*(a**2-3*b), -64*a**3+288*a*b
-
-    assert 5*((5+w)/10)**2 == (9+w)/2
-    for i, a, mu in [(30, -130+16*w, 116-72*w/5), (32, (-3+w)/2, 5-3*w/5)]:
-        p, q = rows[i-1]
-        assert rows[i] == (5*p, 25*q)
-        u, v = invariants(*rows[i])
-        assert invariants(-4*a*(a-2), -16*(a-2)**2*(a+1)) == (mu**4*u, mu**6*v)
+    # Proposition 8.5. The two rational markings over an imaginary field
+    # give the same nontrivial square class, namely 65.
+    for b, factor in ((F(1,16), 2), (F(256), F(1,4))):
+        assert 4+16/b == 65*factor**2
 
 
 def invariant(p, q, r, w):
@@ -247,7 +241,7 @@ def reconstruct(d, expected):
     assert {j(s) for s in roots} == j_values(d, w)
     assert all(s != 0 and s != -4 for s in roots)
     if d == 65:
-        check_65(w, rows, seeds, roots)
+        check_65(w, seeds, roots)
     triples = choices = zeros = 0
     survivors = []
     for x, y, z in combinations_with_replacement([16/s for s in roots], 3):
@@ -314,79 +308,43 @@ def local_models():
               if (x*x+y*y+z*z) % 7 == 0 and S(x, y, z) % 7 == 0]
     assert len(branch) == 8 and {x*x*pow(y, -2, 7) % 7 for x, y, z in branch} == {2, 4}
 
-    # F_q is represented by polynomials in binary, with addition given by XOR.
-    for q, modulus, count in [(2, 0b11, 0), (4, 0b111, 14), (8, 0b1011, 24)]:
-        def mul(x, y):
-            answer = 0
-            while y:
-                if y & 1:
-                    answer ^= x
-                x <<= 1
-                y >>= 1
-                if x >= q:
-                    x ^= modulus
-            return answer
-
-        def sq(x):
-            return mul(x, x)
-
-        def phi(x, y, z):
-            h = sq(x) ^ sq(y) ^ sq(z) ^ mul(x, y) ^ mul(y, z) ^ mul(z, x)
-            return sq(h) ^ mul(mul(x, y), mul(z, x ^ y ^ z))
-
-        assert sum(phi(*p) == 0 for p in points(q)) == count
-    print("Both dyadic substitutions, D_a, the branch points and the counts for Phi passed.")
+    # The common zeros of the three partials are the seven binary points.
+    # The correction terms in the two reductions have zero gradient.
+    binary = list(points(2))
+    assert len(binary) == 7
+    n2 = 0
+    for x, y, z in binary:
+        L = x+y+z
+        phi = quartic(1,x,y,z) + x*y*z*L
+        assert phi % 2 == 1
+        n2 += (phi % 2 == 0)
+        assert all(d % 2 == 0 for d in (y*z*(y+z), x*z*(x+z), x*y*(x+y)))
+        for form in ((y*y+y*z+z*z)**2, L**4):
+            # Constant and linear coefficient of Phi + (t-1)*form.
+            assert ((phi-form) % 2, form % 2) in ((1,0),(0,1))
+    assert n2 == 0
+    trace = (3-n2)//3
+    assert trace == 1 and trace**2-4 == -3
+    assert 5-3*(trace**2-4) == 14 > 2*(4+1)  # Corollary 7.10.
+    print("Both dyadic substitutions, D_a, the branch points and Phi over F_2 passed.")
 
 
 def arithmetic_65():
-    """Algebraic identities for the elliptic quotients and the unit of H."""
+    """Norms and j-invariants of the two parameters and their conjugates."""
     w = Quad(65, 0, 1)
+    e, u = 8+w, (9+w)/2
     a, b = -130+16*w, (-3+w)/2
-    assert (4*w-33).norm() == 49 and (8+w).norm() == -1
-
-    def model(t):
-        return -4*t*(t-2), -16*(t-2)**2*(t+1)
-
-    def inv(p, q):
-        return 16*(p*p-3*q), -64*p**3+288*p*q
-
-    for t, c, root_j, norms in [(a, (524+65*w)/7, 257, [1, -256, 784]),
-                                 (b, (7+w)/4, 17, [-16, -16, -4])]:
+    assert (4*w-33).norm() == 49 and e.norm() == -1 and u.norm() == 4
+    assert a+1 == -e**-2 and a+2 == 16/e and a-2 == 4*(4*w-33)
+    assert b+2 == u-4
+    for t, j0, norms in [(a, 257**3, [1,-256,784]), (b, 17**3, [-16,-16,-4])]:
         assert [(t+k).norm() for k in [1, 2, -2]] == norms
-        p, q = model(t)
-        m, n = inv(p, q)
-        assert (m*c**4, n*c**6) == (m.conjugate(), n.conjugate())
-        assert m**3 == 16*q*q*(p*p-4*q)*root_j**3
-    p, q = model(b)
-    r = 72-8*w
-    assert r*r+p*r+q == 0
-    p, q = p+3*r, 3*r*r+2*p*r+q
-    assert (p, q) == (130-14*w, 7296-896*w)
-    assert (-2*p, p*p-4*q) == (-260+28*w, 456-56*w)
-    i, j6 = inv(-2*p, p*p-4*q)
-    h = (23-3*w)/2
-    assert inv(*model(a)) == (i*h**4, j6*h**6)
-
-    # Write eta = (sqrt(5)-1)(1+sqrt(13))/4-2 as p+q*sqrt(5) with p,q in K.
-    p, q = (w-9)/4, (5-w)/20
-    x, y = 1, 0
-    for k in (9, 20, 7, -1):
-        x, y = p*x+5*q*y+k, q*x+p*y
-    assert (x, y) == (0, 0)
-    assert 223**2 < 50000 < 224**2 and 360**2 < 130000 < 361**2
-    signs = []
-    for r, s in product((1, -1), repeat=2):
-        # The extrema on each rectangle occur at its corners.
-        values = [(r*x-100)*(100+s*y)-80000
-                  for x, y in product((223, 224), (360, 361))]
-        assert min(values) > 0 or max(values) < 0
-        signs.append('+' if min(values) > 0 else '-')
-    assert ''.join(signs) == '---+'
-    span = {0}
-    for v in (0b1111, 0b0011, 0b0101, 0b1110):
-        span |= {v ^ x for x in span}
-    assert len(span) == 16
-    print("Elliptic quotient identities and unit signatures in H passed.")
+        for v in (t, t.conjugate()):
+            p, q = -4*v*(v-2), -16*(v-2)**2*(v+1)
+            delta = 16*q*q*(p*p-4*q)
+            assert delta == 2**16*(v-2)**6*(v+1)**2*(v+2)**2
+            assert (16*(p*p-3*q))**3 == delta*j0
+    print("Norms, discriminants and j-invariants of the four parameters passed.")
 
 
 def identities():

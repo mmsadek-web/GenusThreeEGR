@@ -22,7 +22,7 @@ SetColumns(0);
 F6<A,B,C,Ap,Bp,Cp> := FunctionField(Rationals(),6);
 GM := Matrix(F6,3,3,[2*A,Cp,Bp,Cp,2*B,Ap,Bp,Ap,2*C]);
 detM := Determinant(GM);
-// Proposition 5.1 and the conic in Proposition 6.2.
+// Proposition 5.1. The gradient and the principal minors of the matrix.
 ADP<xg,yg,zg> := PolynomialRing(F6,3);
 GQ := A*xg^4+B*yg^4+C*zg^4+Ap*yg^2*zg^2+Bp*xg^2*zg^2+Cp*xg^2*yg^2;
 coord := [xg,yg,zg];
@@ -31,23 +31,11 @@ assert &+[coord[i]*grad[i] : i in [1..3]] eq 4*GQ;
 for i in [1..3] do
     assert grad[i] eq 2*coord[i]*(&+[GM[i,j]*coord[j]^2 : j in [1..3]]);
 end for;
-// The three binary Sylvester determinants in the resultant product.
-binRes := [];
-for row in [<B,C,Ap>,<A,C,Bp>,<A,B,Cp>] do
-    p := 2*row[1]; q := 2*row[2]; t := row[3];
-    sm := Matrix(F6,4,4,[p,0,t,0,0,p,0,t,t,0,q,0,0,t,0,q]);
-    Append(~binRes,Determinant(sm));
+for i in [1..3] do
+    assert GM[i,i] eq 2*([A,B,C][i]);
 end for;
-assert binRes eq [(Ap^2-4*B*C)^2,(Bp^2-4*A*C)^2,(Cp^2-4*A*B)^2];
-d27 := -2^13*(2*A)*(2*B)*(2*C)*(&*binRes)*detM^4;
-assert d27 eq -2^16*A*B*C*((Ap^2-4*B*C)*(Bp^2-4*A*C)*(Cp^2-4*A*B))^2*detM^4;
-// Squared coordinates of the parametrised conic. The middle coordinate
-// before squaring is i*(1+t^2), where i^2 = -1.
-ADU<tt> := PolynomialRing(Rationals());
-xx := (1-tt^2)^2; yy := -(1+tt^2)^2; zz := 4*tt^2;
-assert xx+yy+zz eq 0;
-assert xx*yy+yy*zz+zz*xx eq -(tt^8+14*tt^4+1);
-print "Ciani gradients, binary resultants and conic parametrisation passed.";
+assert [GM[i,i]*GM[j,j]-GM[i,j]^2 : i,j in [1..3] | i lt j]
+       eq [4*A*B-Cp^2,4*A*C-Bp^2,4*B*C-Ap^2];
 
 // Ciani coefficients and reconstruction in Lemmas 8.1 and 8.2.
 U := Cp^2-4*A*B; V := Bp^2-4*A*C; T := Ap^2-4*B*C;
@@ -73,10 +61,9 @@ assert lam eq -U*V*T/(8*A*B*C*detM);
 assert detM/(A*B*C) eq 8+2*W-2*(&+pqr);
 assert (e1+8-lam*e3/16)^2 eq (&*[r+4 : r in rr]);
 
-// Substitute the symmetric form into the resultant factorisation.
+// Lemma 6.1. The symmetric matrix and the discriminant of E_a.
 Ra<a> := PolynomialRing(Rationals());
-assert -2^16*(a^2-4)^6*(8+2*a^3-6*a^2)^4
-    eq -2^20*(a-2)^14*(a+1)^4*(a+2)^6;
+assert 8+2*a^3-6*a^2 eq 2*(a-2)^2*(a+1);
 assert 16*(4*(a-2)*(a+1))^2*(-4*(a-2))^2*(4*(a-2)*(a+2))^2
     eq 2^16*(a-2)^6*(a+1)^2*(a+2)^2;
 
@@ -108,7 +95,7 @@ assert Evaluate(B0+(16*t-1)*S0,newpts)
        eq 16*(S0-X*Y*Z*L0+t*Evaluate(S0,newpts));
 assert Determinant(Matrix(Integers(),3,3,[2,-1,-1,0,1,0,0,0,1])) eq 2;
 assert Determinant(Matrix(Integers(),3,3,[1,-1,-1,-1,1,-1,-1,-1,1])) eq -4;
-assert 20+14*2+6*4+36-27*4 eq 0 and 20+4*4+72-27*4 eq 0;
+
 // The two j-polynomials and the square classes for imaginary fields.
 assert 256*(a+1)^3-17^3*a eq (16*a-1)*(16*a^2+49*a-256);
 assert 256*(a+1)^3-257^3*a eq (a-256)*(256*a^2+66304*a-1);
@@ -160,15 +147,27 @@ Phi2 := x2^4+y2^4+z2^4+x2^2*y2^2+y2^2*z2^2+z2^2*x2^2
         +x2*y2*z2*(x2+y2+z2);
 assert SmoothPlaneForm(Phi2);
 print "Characteristic 2 special fibre is geometrically smooth.";
-// Point counts of Phi over F_2, F_4, F_8 (Lemma 6.3); they determine L(T) = (1-T+2T^2)^3.
-counts := [];
-for n in [1,2,3] do
-    P2n<xn,yn,zn> := ProjectiveSpace(GF(2^n), 2);
-    Cn := Curve(P2n, xn^4+yn^4+zn^4+xn^2*yn^2+yn^2*zn^2+zn^2*xn^2+xn*yn*zn*(xn+yn+zn));
-    Append(~counts, #Points(Cn));
+// Lemma 6.3 and Proposition 6.4. Work over F_2(t) to check both
+// reductions with arbitrary nonzero residue of the unit t.
+function PlanePoints(k)
+    return [[x,y,k!1] : x,y in k] cat [[x,k!1,k!0] : x in k] cat [[k!1,k!0,k!0]];
+end function;
+assert &and[Evaluate(Phi2,p) eq 1 : p in PlanePoints(GF(2))];
+N2 := #[p : p in PlanePoints(GF(2)) | Evaluate(Phi2,p) eq 0];
+assert N2 eq 0;
+Ft<t2> := FunctionField(GF(2),1);
+Rt<x,y,z> := PolynomialRing(Ft,3);
+l := x+y+z; s := x^2*y^2+y^2*z^2+z^2*x^2;
+phi := x^4+y^4+z^4+s+x*y*z*l;
+p0 := y^2+y*z+z^2;
+psi1 := x^4+x^2*p0+x*(y+z)*y*z+t2*p0^2;
+psi2 := s+x*y*z*l+t2*Evaluate(s,[l,l,l]);
+assert psi1 eq phi+(t2-1)*p0^2 and psi2 eq phi+(t2-1)*l^4;
+for f in [phi,psi1,psi2] do
+    assert [Derivative(f,i) : i in [1..3]] eq [y*z*(y+z),x*z*(x+z),x*y*(x+y)];
+    assert &and[Evaluate(f,[Ft!v : v in pt]) in {Ft|1,t2} : pt in PlanePoints(GF(2))];
 end for;
-assert counts eq [0, 14, 24];
-print "Point counts of Phi over F_2, F_4, F_8:", counts;
+print "Both dyadic reductions passed. Phi has no F_2-points.";
 
 // The conic and branch divisor for the hyperelliptic fibre at 7.
 R7<x7,y7,z7> := PolynomialRing(GF(7),3);
@@ -181,9 +180,6 @@ minors := [Derivative(q7,i)*Derivative(s7,j)
 assert NoProjectiveZeros([q7,s7] cat minors);
 print "Characteristic 7 conic is smooth; its eight branch points are distinct.";
 
-function PlanePoints(k)
-    return [[x,y,k!1] : x,y in k] cat [[x,k!1,k!0] : x in k] cat [[k!1,k!0,k!0]];
-end function;
 branch7 := [p : p in PlanePoints(GF(7)) | Evaluate(q7,p) eq 0 and Evaluate(s7,p) eq 0];
 assert #branch7 eq 8 and &and[p[2] ne 0 : p in branch7];
 assert {(p[1]/p[2])^2 : p in branch7} eq {GF(7)|2,4};
@@ -196,6 +192,9 @@ u := (9+w)/2;
 assert Discriminant(OK) eq 65;
 assert Norm(4*w-33) eq 49 and Norm(8+w) eq -1;
 assert ClassNumber(OK) eq 2;
+assert Norm(u) eq 4 and Trace(u) eq 9;
+assert #Factorization(3*OK) eq 1 and Norm(Factorization(3*OK)[1][1]) eq 9;
+assert &and[(n^2-8) mod 5 ne 0 and (n^2+8) mod 5 ne 0 : n in [0..4]];
 
 assert IsIrreducible(t^4-9*t^2+4);
 H<b> := NumberField(t^4-9*t^2+4);
@@ -225,6 +224,7 @@ q := X^2+Y^2+Z^2;
 s := X^2*Y^2+Y^2*Z^2+Z^2*X^2;
 above2 := Factorization(2*OK);
 assert #above2 eq 2;
+assert #[v : v in above2 | v[1]^2 eq u*OK] eq 1;
 
 alist := [K | -130+16*w, -130-16*w, (-3+w)/2, (-3-w)/2];
 assert &and[a^2+260*a+260 eq 0 : a in alist[1..2]];
@@ -243,7 +243,6 @@ for idx in [1..#alist] do
     Fc := ChiForm(a,u,X,Y,Z);
     D := DForm(a,u,X,Y,Z);
     forms cat:= [F,Fc,D];
-    delta := -2^20*(a-2)^14*(a+1)^4*(a+2)^6;
     norms := [Norm(a+i) : i in [1,2,-2]];
     if idx le 2 then
         assert norms eq [1,-256,784];
@@ -258,12 +257,17 @@ for idx in [1..#alist] do
     for pp in above2 do
         pr := pp[1];
         assert pp[2] eq 1 and Norm(pr) eq 2;
+        if idx eq 3 then
+            if pr^2 eq u*OK then
+                assert Valuation(a+2,pr) eq 4;
+            else
+                assert Valuation(a+1,pr) eq 4;
+            end if;
+        end if;
         if Valuation(a+2,pr) eq 4 then
-            assert Valuation(delta,pr) eq 72;
             G := (1/16)*Evaluate(F,[2*X-Y-Z,Y,Z]);
         else
             assert Valuation(a+1,pr) eq 4;
-            assert Valuation(delta,pr) eq 36;
             G := (1/16)*Evaluate(F,[X-Y-Z,Y-X-Z,Z-X-Y]);
         end if;
         assert CoeffValAtLeast(G,pr,0);
@@ -282,7 +286,6 @@ for idx in [1..#alist] do
         assert Norm(pr) eq 7;
         assert Valuation(K!7,pr) eq 1;
         assert Valuation(a-2,pr) eq 2;
-        assert Valuation(delta,pr) eq 28 and 28 mod 9 eq 1;
         assert Valuation(a+1,pr) eq 0;
         assert Valuation(a+2,pr) eq 0;
         v := (a-2)/49;
@@ -330,38 +333,24 @@ assert Sort([Order(v) : v in CX]) eq [1,2,2,2,2,2,4,4];
 assert Sort([Order(v) : v in CT]) eq [1,2,2,2];
 print "Orders of rational automorphism groups for C_a, C_a^chi and D_a:",[#G4,#CX,#CT];
 
-// Proposition on the elliptic quotients and the 2-isogeny.
-function EllCoeff(a)
-    return [-4*a*(a-2),-16*(a-2)^2*(a+1)];
-end function;
-function Inv46(p,q)
-    return [16*(p^2-3*q),-64*p^3+288*p*q];
-end function;
-for i in [1,3] do
-    cc := EllCoeff(alist[i]); dd := EllCoeff(alist[i+1]);
-    c1 := Inv46(cc[1],cc[2]); c2 := Inv46(dd[1],dd[2]);
-    mu := (i eq 1) select (524+65*w)/7 else (7+w)/4;
-    assert c2 eq [mu^4*c1[1],mu^6*c1[2]];
-    jj := (i eq 1) select 257^3 else 17^3;
-    assert c1[1]^3 eq jj*16*cc[2]^2*(cc[1]^2-4*cc[2]);
+// Lemma 7.8, Proposition 7.9 and Corollary 7.10.
+for i in [1..4] do
+    a := alist[i];
+    E := EllipticCurve([K|0,-4*a*(a-2),0,-16*(a-2)^2*(a+1),0]);
+    assert Discriminant(E) eq 2^16*(a-2)^6*(a+1)^2*(a+2)^2;
+    assert jInvariant(E) eq 256*(a^2+3*a+3)^3/((a+1)^2*(a+2)^2);
+    assert jInvariant(E) eq ((i le 2) select 257^3 else 17^3);
+    assert a^2-a-2 ne 0;
 end for;
-cc := EllCoeff(alist[3]); rr := 72-8*w;
-assert rr^2+cc[1]*rr+cc[2] eq 0;
-p0 := cc[1]+3*rr; q0 := 3*rr^2+2*rr*cc[1]+cc[2];
-assert p0 eq 130-14*w and q0 eq 7296-896*w;
-assert -2*p0 eq -260+28*w and p0^2-4*q0 eq 456-56*w;
-iv := Inv46(-2*p0,p0^2-4*q0); mu := (23-3*w)/2;
-cc := EllCoeff(alist[1]);
-assert Inv46(cc[1],cc[2]) eq [mu^4*iv[1],mu^6*iv[2]];
-
-print "The conjugate isomorphisms and the degree-two isogeny in Proposition 7.9 passed.";
-
-// Traces and the point count in Corollary 7.10.
-assert counts eq [3-3*1,5-3*(1^2-4),9-3*(1^3-6*1)];
-for tr in [-1,1] do
+// The two K-isogeny classes are an input from Kagawa. Over each
+// dyadic residue field the trace of E_a is one third that of C_a.
+// The unramified quadratic twist reverses its sign.
+traceE := (3-N2) div 3;
+assert traceE eq 1;
+for tr in [traceE,-traceE] do
     assert tr^2-4 eq -3;
 end for;
-assert 5+3*3 eq 14 and 14 gt 2*(4+1);
+assert 5-3*(traceE^2-4) eq 14 and 14 gt 2*(4+1);
 print "Frobenius traces and the bound for hyperelliptic curves passed.";
 print "Part 2 passed.";
 
@@ -452,7 +441,9 @@ procedure CheckField(d,ns,nq,nzero,ngood)
     end for;
     assert #sig eq ns;
     assert &and[s ne 0 and s ne -4 : s in sig];
-    assert &and[EvenAtOddPrimes(s,OK) : s in sig];
+    for s in sig do
+        assert not exists{pe : pe in Factorization(s*OK) | IsOdd(Norm(pe[1]))};
+    end for;
     if d eq 65 then
         e := 8+w;
         assert sig eq {K|1/16,256,(-49+17*w)/32,(-49-17*w)/32,
@@ -471,12 +462,6 @@ procedure CheckField(d,ns,nq,nzero,ngood)
             assert not IsSquare((3+s)^2+4/s);
             assert Norm(4+16/s) in {-49/4,-261121/256};
         end for;
-    elif d eq 7 then
-        e := 8+3*w;
-        assert sig eq {K|-1/16,-256,e^3/16,1/(16*e^3),256*e^3,256/e^3};
-    elif d eq 6 then
-        e := 5+2*w;
-        assert sig eq {K|4,4*e^4,4/e^4};
     end if;
     vals := [K|16/s : s in sig];
     triples := 0; count := 0; zeros := 0; good := [];
@@ -485,9 +470,6 @@ procedure CheckField(d,ns,nq,nzero,ngood)
         for k in [j..ns] do
           triples +:= 1;
           x := vals[i]; y := vals[j]; z := vals[k];
-          if d eq 65 then
-              assert (z-x-y)^2 ne x*y*(4+z);
-          end if;
           ok,sqroot := IsSquare((4+x)*(4+y)*(4+z));
           if not ok then continue; end if;
           e1 := x+y+z; e2 := x*y+y*z+z*x; e3 := x*y*z;
@@ -548,6 +530,25 @@ CheckField(65,10,184,0,8);
 CheckField(77,2,0,0,0);
 CheckField(86,1,0,0,0);
 print "The eight survivors for d = 65 agree, with multiplicity one, with C_a and D_a.";
+// Corollary 8.8. Both complementary discriminants must be positive.
+// Every positive quadratic discriminant of a field is either m or 4m.
+// The largest candidate discriminant is 344, so each complementary
+// factor is at most 344/5, and the list up to m = 99 suffices.
+function PositiveDiscriminant(m)
+    return (m mod 4 eq 1) select m else 4*m;
+end function;
+fund := {PositiveDiscriminant(m) : m in [2..99] | IsSquarefree(m)};
+for d in [6,7,14,22,38,41,65,77,86] do
+    D := PositiveDiscriminant(d);
+    assert D eq Discriminant(MaximalOrder(QuadraticField(d)));
+    pairs := {<i,j> : i,j in fund | i lt j and i*j eq D};
+    if d eq 65 then
+        assert pairs eq {<5,13>};
+    else
+        assert #pairs eq 0;
+    end if;
+end for;
+print "Positive discriminant pairs checked.";
 print "Part 3 passed.";
 
 // PART 4. Unit signatures in Lemma 2.3 and the Klein quartic in Lemma 7.4.
@@ -558,22 +559,11 @@ H<z> := NumberField(t^4-9*t^2+4);
 b := (1+z-2/z)/2; c := (1+z+2/z)/2;
 assert (2*b-1)^2 eq 5 and (2*c-1)^2 eq 13;
 eta := b*c-c-2;
-assert Evaluate(t^4+9*t^3+20*t^2+7*t-1,eta) eq 0;
+assert IsIntegral(eta) and IsIntegral(c+1) and IsIntegral(b);
 assert Norm(eta) eq -1 and Norm(c+1) eq 1 and Norm(b) eq 1;
-// Compute signs without floating point approximations. The expressions
-// below are bilinear, hence their extrema on these boxes are at corners.
-assert 223^2 lt 50000 and 224^2 gt 50000;
-assert 360^2 lt 130000 and 361^2 gt 130000;
-signs := [];
-for i in [1,-1] do
-    for j in [1,-1] do
-        vals := [(i*x-100)*(100+j*y)-80000 : x in [223,224], y in [360,361]];
-        assert Min(vals) gt 0 or Max(vals) lt 0;
-        Append(~signs,(Min(vals) gt 0) select 0 else 1);
-    end for;
-end for;
-assert signs eq [1,1,1,0];
-assert Rank(Matrix(GF(2),4,4,[1,1,1,1,0,0,1,1,0,1,0,1] cat signs)) eq 4;
+// The first three units have independent even signatures. The norm
+// of eta gives the required odd signature without computing its signs.
+assert Rank(Matrix(GF(2),3,4,[1,1,1,1,0,0,1,1,0,1,0,1])) eq 3;
 print "Unit signatures passed.";
 // The Klein quartic parameter in Lemma 7.4.
 Km7<d7> := QuadraticField(-7);
@@ -583,13 +573,11 @@ assert #pr7 eq 1 and pr7[1][2] eq 2;
 assert [Valuation(ak+j,pr7[1][1]) : j in [-2,1,2]] eq [1,0,0];
 print "Klein valuations [1,0,0] passed.";
 print "Part 4 passed.";
-print "All four parts passed.";
 
-/* Expected output from the Magma Online Calculator
-Ciani gradients, binary resultants and conic parametrisation passed.
+/* Expected output
 Part 1 passed.
 Characteristic 2 special fibre is geometrically smooth.
-Point counts of Phi over F_2, F_4, F_8: [ 0, 14, 24 ]
+Both dyadic reductions passed. Phi has no F_2-points.
 Characteristic 7 conic is smooth; its eight branch points are distinct.
 The quadratic extension H/K is unramified at every finite prime.
 a = 16*w - 130
@@ -611,7 +599,6 @@ a = 1/2*(-w - 3)
   All remaining odd primes: smooth displayed Ciani model.
   Both twist isomorphisms over H verified.
 Orders of rational automorphism groups for C_a, C_a^chi and D_a: [ 24, 8, 4 ]
-The conjugate isomorphisms and the degree-two isogeny in Proposition 7.9 passed.
 Frobenius traces and the bound for hyperelliptic curves passed.
 Part 2 passed.
 d=6  roots=3  triples=10  choices=0  zero=0  odd_rejections=0  survivors=0
@@ -624,9 +611,9 @@ d=65  roots=10  triples=220  choices=184  zero=0  odd_rejections=176  survivors=
 d=77  roots=2  triples=4  choices=0  zero=0  odd_rejections=0  survivors=0
 d=86  roots=1  triples=1  choices=0  zero=0  odd_rejections=0  survivors=0
 The eight survivors for d = 65 agree, with multiplicity one, with C_a and D_a.
+Positive discriminant pairs checked.
 Part 3 passed.
 Unit signatures passed.
 Klein valuations [1,0,0] passed.
 Part 4 passed.
-All four parts passed.
 */

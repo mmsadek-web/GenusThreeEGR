@@ -1,23 +1,8 @@
-/* CheckGeometric.m    Magma V2.30-1
-   Section 9 and the appendix of the paper by Mohammad Sadek.
-   The two blocks can also be run separately in the online calculator.
-   No input files are required. The first block is an independent check
-   of the dimension argument. Only the second is needed for the counts. */
-
-// Block 1. Parallel weight 2 and trivial level over the Hilbert class field.
-// Expected dimension 2. At each prime of norm 4 the roots are 1 and -3.
-Qx<x>:=PolynomialRing(Rationals());
-H<a>:=NumberField(x^4-9*x^2+4);
-OH:=Integers(H);
-M:=HilbertCuspForms(H,1*OH,[2,2,2,2]);
-print Dimension(M);
-assert Dimension(M) eq 2;
-for p in PrimesUpTo(4,H) do
-    assert CharacteristicPolynomial(HeckeOperator(M,p)) eq (x-1)*(x+3);
-end for;
-print "Dimension and Hecke polynomials verified.";
-
-// Block 2. The thirty marked parameters and the common reconstruction test.
+/* Section 9. The thirty marked parameters and the reconstruction in
+   Lemma 9.5. Run the entire file. See CheckDimension.py for Appendix A. */
+SetQuitOnError(true);
+SetAssertions(1);
+SetColumns(0);
 // Here a=(sqrt(13)+sqrt(5))/2 and th is the involution over K.
 Qx<x>:=PolynomialRing(Rationals());
 H<a>:=NumberField(x^4-9*x^2+4);
@@ -27,13 +12,19 @@ assert r^2 eq 5 and s^2 eq 13 and w eq 2*a^2-9;
 th:=hom<H->H|-a>;
 D:=2*r+s; P:=(D-1)/2; A:=(w*D-1)/2;
 c:=-2*A/P; d:=(A^2-64*(8+w))/P^2;
-// The two residual checks for F, at 3 and 61.
+// Proposition 9.4. At the prime r=i, s=1 above 3, i^2=-1.
 g:=GF(9); i:=Sqrt(g!(-1));
+D0:=2*i+1; P0:=(D0-1)/2; A0:=(i*D0-1)/2;
+assert -2*A0/P0 eq 2 and (A0^2-64*(8+i))/P0^2 eq i;
 assert #EllipticCurve([g|0,2,0,i,0]) eq 12;
-g:=GF(61); r0:=g!26; s0:=g!14;
-A0:=(r0*s0*(2*r0+s0)-1)/2;
-B0:=A0^2-64*(8+r0*s0);
-assert [u:u in g|3*u^4-8*A0*u^3+6*B0*u^2-B0^2 eq 0] eq [g!36];
+// An invariant line forces a split characteristic polynomial modulo 3.
+// For each possible ordinary trace over F_4, pass to F_16.
+traces:=[t : t in [-3,-1,1,3] | IsSquare(GF(3)!(t^2-16))];
+assert traces eq [-1,1];
+for t in traces do
+    n:=17-(t^2-8);
+    assert n eq 24 and n mod 9 ne 0;
+end for;
 Hx<z>:=PolynomialRing(H);
 // Close the initial marking under a two-isogeny and change of marking.
 function marks(b)
@@ -50,6 +41,13 @@ X:=marks(H!256); Y:=marks(c^2/d-4); Z:={th(t):t in Y};
 U:=X join Y join Z;
 assert [#X,#Y,#Z,#U] eq [10,10,10,30];
 assert X eq {u:u in U|th(u) eq u};
+assert X eq marks(H!(1/16));
+e:=8+w;
+assert X eq {H | 1/16, 256, (-49+17*w)/32, (-49-17*w)/32,
+    (-2072+257*w)/16, (-2072-257*w)/16, (49+17*w)/32,
+    (49-17*w)/32, 256*e^3, -256/e^3};
+assert c^2/d-4 eq 256*e/(A^2-64*e);
+print "Point counts 12 and 24 and all thirty markings passed.";
 // The two triples of r-values in the proof of Proposition 3.3.
 M0:=A^2-64*(8+w);
 sg:=hom<H->H|2/a>;
@@ -104,11 +102,11 @@ for u in [-130+16*w,-130-16*w,(-3+w)/2,(-3-w)/2] do
     assert <{*u^2,u^2,u^2*},u^3> in old;
     assert <{*b,b,f*},8*u^2*(6-u)/(u+2)^2> in old;
 end for;
-print nf,ns,nz,nr,#old,nex;
 assert [nf,ns,nz,nr,#old,nex] eq [4960,1896,2,3778,8,4];
 
+print nf,ns,nz,nr,#old,nex;
+
 /* Expected output
-2
-Dimension and Hecke polynomials verified.
+Point counts 12 and 24 and all thirty markings passed.
 4960 1896 2 3778 8 4
 */

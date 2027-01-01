@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Section 9. Run python3 CheckGeometric.py with the other two checks present.
+"""Sections 9 and 10. Keep CheckQuotients.py and CheckReconstruction.py alongside.
 
 The inputs from the paper are the two H-isogeny classes, the unique odd
-edge F -> theta(F), and the equations of E_29 and F. Here we work with
+edge F -> theta(F), and the equations of E and F. Here we work with
 actual Weierstrass equations. CheckGeometric.m instead works on the
 parameters and uses prime ideal factorisation.
 """
@@ -11,7 +11,7 @@ from itertools import combinations, combinations_with_replacement, product
 from math import gcd, lcm
 
 from CheckQuotients import H, e, w
-from CheckReconstruction import comalada, square_away_from
+from CheckReconstruction import comalada, all_roots, square_away_from
 
 r = H(0, 1)
 s = H(0, w/5)
@@ -101,12 +101,49 @@ def even(x):
     return True
 
 
+def descent():
+    """Count the rational points of the reduction of B_1 by descent.
+
+    The four elements of F_4 are represented by 0, 1, a, a+1 where
+    a^2 = a+1. Addition is XOR. At the two primes p is a or a+1.
+    """
+    def mul(x, y):
+        return ((0,0,0,0), (0,1,2,3), (0,2,3,1), (0,3,1,2))[x][y]
+    def sq(x):
+        return mul(x, x)
+    for p in (2, 3):
+        affine = []
+        for R, Z in product(range(4), repeat=2):
+            S = sq(R)
+            L = mul(p, sq(R)^R)
+            Lp = mul(sq(p), sq(S)^S)
+            if L == Lp and (sq(Z)^mul(L,Z)^1) == 0 and Z == (sq(Z)^L):
+                affine.append((R,S,Z))
+        assert affine == [(0,0,1), (1,1,1)]
+        # Above the unique point at infinity, z=Z/L satisfies z^2+z=0.
+        assert all((sq(z)^1) != z for z in (0,1))
+        assert 3-len(affine) == 1
+    print("The descent of B_1 gives two points at each prime above two.")
+
+
 def residual():
     # Relative norms of eta to the quadratic subfields.
     eta = lambda u,v: (u-1)*(v+1)/4-2
     assert eta(r,s)*eta(r,-s) == (1+r)/2
     assert eta(r,s)*eta(-r,s) == (3+s)/2
     assert eta(r,s)*eta(-r,-s) == 8-w
+    for u, m in [((1+r)/2, 1), ((3+s)/2, 3), (H(8-w), 16)]:
+        assert u**2-1 == m*u
+    assert (8-w).norm() == -1  # Absolute norm of eta, Lemma 2.3.
+    # At norm four the trace is odd. The degree-three isogeny requires
+    # Frobenius to have an eigenvalue modulo 3.
+    traces = [t for t in range(-3,4,2)
+              if any((x*x-t*x+4) % 3 == 0 for x in (1,2))]
+    assert traces == [-1,1]
+    for t in traces:
+        assert t*t-16 == -15
+        points16 = 17-(t*t-8)
+        assert points16 == 24 and points16 % 9 != 0
     for disc, ell in [(-7,3), (-7,5), (-7,13), (-15,13), (-32,5)]:
         assert pow(disc % ell, (ell-1)//2, ell) == ell-1
     # F_9 = F_3[i], i^2 = -1. Reduce the original equation at r=i, s=1.
@@ -118,16 +155,37 @@ def residual():
     assert red(c)==(2,0) and red(d)==(0,1)
     el = [H(a,b) for a,b in product(range(3),repeat=2)]
     assert 1+sum(mul(red(y),red(y))==red(x*(x*x+c*x+d)) for x,y in product(el,repeat=2))==12
-    # Count the stable lines of F[3] on the special fibre at 61.
-    assert 26**2 % 61 == 5 and 14**2 % 61 == 13
-    a = (26*14*(2*26+14)-1)*31 % 61
-    m = (a*a-64*(8+26*14)) % 61
-    assert [x for x in range(61) if (3*x**4-8*a*x**3+6*m*x*x-m*m)%61==0]==[36]
+    print("Relative norms and Frobenius checks passed, with 12 points over F_9 and 24 over F_16.")
+
+
+def geometric_cases():
+    # Proposition 10.3. Invariant monomials for diag(1,zeta,zeta^2).
+    monomials = {(4-j-k, j, k) for j in range(5) for k in range(5-j)
+                 if (j+2*k) % 3 == 0}
+    assert monomials == {(4,0,0), (2,1,1), (0,2,2), (1,3,0), (1,0,3)}
+    # Lemma 10.4. Eight branch points with at most two fixed points.
+    assert {n for n in range(3, 9) if 8 % n <= 2} == {3,4,6,7,8}
+    # Proposition 10.5. After multiplication by (vw)^2 these identities
+    # have degree at most four in each variable, so a 5 by 5 grid suffices.
+    for v, w0 in product(map(Fraction, range(1, 6)), repeat=2):
+        x, y, z = w0+1/w0, v+1/v, v/w0+w0/v
+        assert x*x+y*y+z*z-x*y*z == 4
+        a, b, c0 = x-2, y-2, z-2
+        assert (a+b+c0)**2-4*(a*b+b*c0+c0*a) == a*b*c0
+        assert v*w0+1/(v*w0)-z == (v-1/v)*(w0-1/w0)
+    print("The monomials, orbit lengths and cross-ratio identities of Section 10 passed.")
 
 
 def main():
+    descent()
     residual()
-    E = flags(*map(H,comalada(65,w)[29]))
+    geometric_cases()
+    # Start with the actual E=E_{a_2}. One of its markings has b=1/16.
+    a = (-3+w)/2
+    p, q = -4*a*(a-2), -16*(a-2)**2*(a+1)
+    E = flags(H(p), H(q))
+    assert H(Fraction(1,16)) in E
+    assert c*c/d-4 == H(256*e)/M
     F = flags(c,d)
     Ft = flags(c.theta(),d.theta())
     assert len(E)==len(F)==len(Ft)==10 and H(256) in E
@@ -135,6 +193,9 @@ def main():
     assert all(z not in marks[:i] for i,z in enumerate(marks))
     assert [z for z in marks if z==z.theta()]==E
     assert all(z.theta() in Ft for z in F)
+    marked = {b for a0,b0 in comalada(65,w).values()
+              for b in all_roots(a0*a0/b0-4)}
+    assert {z.a for z in E} == marked
     vals = [H(16)/z for z in marks]
     cnt = square = zeros = odd = extra = 0
     hyp, old = [], []

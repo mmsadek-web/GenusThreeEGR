@@ -7,6 +7,7 @@ CheckReconstruction.py. The classification by Kagawa is an input. We compute
 the edges of each diagram from the equations, without using the diagram.
 """
 from dataclasses import dataclass
+from fractions import Fraction
 from itertools import product
 
 from CheckReconstruction import Quad, comalada
@@ -96,6 +97,27 @@ def units():
     assert (1+4*e**4).norm() == 266265 and (1-4*e**-2).norm() == -1015
     assert {v for v in retained if ((1+4*e*v)/5).root() is not None} == {1}
     print("The two norm equations and the choice v = 1 passed.")
+
+
+def local_obstructions():
+    # Proposition 4.5. A unit of norm -1 and the ordering of the two valuations.
+    assert 3 not in {(x*x+y*y) % 4 for x, y in product(range(4), repeat=2)}
+    assert {sign*x*x % 8 for sign in (-1, 1) for x in range(1, 8, 2)} == {1, 7}
+    assert {((1+4*x)*(1+64*y)) % 8
+            for x, y in product(range(1, 8, 2), repeat=2)} == {5}
+    # Proposition 4.6. Bounds on the two norms and on the ordered units.
+    for m, lower in [(63, 256), (65, 257)]:
+        assert lower**2 < 255**2+16*m < (lower+1)**2
+    error = Fraction(1, 4)+Fraction(1, 16)
+    assert 2*error+error**2 < Fraction(3, 4)
+    # At the two real places the bounds involve 2*sqrt(1+64q) and
+    # sqrt(15)/2 + 1/t. Square only inequalities with positive sides.
+    assert 4*65 > (14+2)**2
+    assert Fraction(15, 4) < (3-Fraction(1, 14))**2
+    assert 4*(1+64//2) > 3**2
+    assert 4*129 > (20+2)**2
+    assert Fraction(15, 4) < (2-Fraction(1, 20))**2
+    print("The local obstructions and the real bounds in Propositions 4.5 and 4.6 passed.")
 
 
 def surface():
@@ -191,11 +213,16 @@ def diagrams():
     ker = {(x, y) for x, y in product(range(3), repeat=2)
            if (2*x-y) % 3 == (2*y-x) % 3 == 0}
     assert ker == {(x, -x % 3) for x in range(3)}
+    # The two coordinate projections cannot vanish by the degree test.
+    norm_diff = 2 + 2 - 2*(-1)
+    assert norm_diff == 6 and all(n % 9 for n in (3,norm_diff))
+    assert (3*len(ker))**2 == 81
     assert {n: (3*n+6)//9 for n in (1, 2, 4, 8) if (3*n+6) % 9 == 0} == {1: 1, 4: 2}
     print("Both diagrams, the mod 3 test and the degree calculation passed.")
 
 
 if __name__ == "__main__":
     units()
+    local_obstructions()
     surface()
     diagrams()

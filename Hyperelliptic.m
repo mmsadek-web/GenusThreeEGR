@@ -21,6 +21,7 @@ for t in [s,-s] do
     assert A+th(A) eq -1 and IsIntegral(A);
     M := A^2-64*e;
     assert M eq 16+e-A and M*th(M) eq e^(-2);
+    assert A*(A+1) eq 16+65*e and (2*A+1)^2 eq 65*(1+4*e);
     assert &and[UnitAtAllPlaces(c) : c in [e,P,M]];
     R<X,Y,T> := PolynomialRing(H,3);
     U := X+D*Y; V := X-D*Y;
@@ -28,6 +29,7 @@ for t in [s,-s] do
     B := (w-1)*T^2-8*e*X*Y;
     assert P*U^2+th(P)*V^2+T^2 eq C;
     assert 2*(A*T^2-P*U^2)-D*B eq (D-1)*C;
+    assert (A*T^2-P*U^2)+(th(A)*T^2-th(P)*V^2) eq -C;
     // Pull the branch polynomial back to the line through (1:0:1).
     S<z> := PolynomialRing(H);
     xx := z^2-d; yy := -2*(z+d); tt := xx+z*yy;
@@ -35,12 +37,25 @@ for t in [s,-s] do
     for k in [1,5] do
         f := (d*((w-1)*tt^2-8*e*xx*yy)^2-256*e*tt^4)/k;
         assert Degree(f) eq 8 and Discriminant(f) ne 0;
+        assert k*LeadingCoefficient(f) eq -390-58*w;
         assert Genus(HyperellipticCurve(f)) eq 3;
     end for;
     h := (1+r)*(3+t)/4; p := P/h^2; q := e-2*r-t;
     assert UnitAtAllPlaces(h) and UnitAtAllPlaces(p);
     assert A eq p+4*q and IsIntegral(q);
     assert p+th(p) eq -w*e and p*th(p) eq -e;
+    // The dyadic model and the two descent maps in Proposition 3.1.
+    R4<R0,S0,T0,Z> := PolynomialRing(H,4);
+    U0 := (2*R0+T0)/h; V0 := (2*S0+T0)/th(h);
+    L := q*T0^2-p*(R0^2+R0*T0);
+    L1 := th(q)*T0^2-th(p)*(S0^2+S0*T0);
+    assert A*T0^2-P*U0^2 eq 4*L;
+    assert th(A)*T0^2-th(P)*V0^2 eq 4*L1;
+    cover := Z^2+L*Z+e*T0^4;
+    assert (2*Z+L)^2-L^2+4*e*T0^4 eq 4*cover;
+    // After conjugation and swapping R0,S0, L becomes L1 = -L on the conic.
+    assert (Z+L)^2+L1*(Z+L)+e*T0^4 eq cover+(L+L1)*(Z+L);
+    assert Z^2-L1*Z+e*T0^4 eq cover-(L+L1)*Z;
     // Each reduction has p and its conjugate distinct and nonzero.
     for j in Factorization(2*O) do
         I := j[1]; assert Norm(I) eq 4 and j[2] eq 1;
@@ -52,10 +67,13 @@ for t in [s,-s] do
             if l*u^2+m eq 0 then assert l*u+m ne 0 and l*u^2 ne 0; end if;
         end for;
     end for;
+    // Cross ratios for the distinguished pair and the other three values.
+    assert (A+1)^2-64*e eq th(M) and M-th(M) eq -(2*A+1);
     assert 256*e/(M*th(M)) eq 256*e^3 and M ne th(M);
     assert 256*e^3 ne 256*(8-w)^3;
     // Proposition 7.11. The degree-three isogeny to the conjugate of F.
     c := -2*A/P; f0 := M/P^2;
+    assert z*((A-P*z)^2-64*e)/P^2 eq z*(z^2+c*z+f0);
     ell := f0-c^2/3; n0 := 2*c^3/27-c*f0/3;
     z0 := (25-27*r-17*t+3*w)/12;
     v := (5+5*r-t-w)/4;
@@ -84,22 +102,53 @@ for z0 in [w-8,-w-8] do
 end for;
 roots := {K|};
 for i in [0,4,8] do
+    Ds := {Integers() |}; retained := {K|};
     for a,c in [-1,1] do
         m := a*2^i; n := c*2^(8-i); T := n-m-1;
         D := T^2-4*m;
+        Include(~Ds,D);
         if IsSquare(K!D) then
             for j in [-1,1] do
                 u := (T+j*Sqrt(K!D))/2;
                 assert Norm(u) eq m and Norm(u+1) eq n;
+                Include(~retained,u);
                 Include(~roots,u*(u+1)/16);
             end for;
         end if;
     end for;
+    if i eq 4 then
+        assert Ds eq {-63,65,1025};
+        assert retained eq {K|(-1+w)/2,(-1-w)/2};
+    else
+        assert Ds eq {64512,65540,66560};
+        c0 := (i eq 0) select -129 else 128;
+        assert retained eq {K|c0+16*w,c0-16*w};
+    end if;
 end for;
 assert roots eq {K|1,e^3,-e^(-3)};
 assert Norm(1+4*e^4) eq 266265 and Norm(1-4/e^2) eq -1015;
 assert {v : v in roots | IsSquare((1+4*e*v)/5)} eq {K|1};
 print "The norm enumeration leaves only v = 1 after conjugation.";
+// Proposition 4.6 and Appendix B. Clear the denominator (c1*c2/e)^2
+// in the symmetric equation for the three units.
+Q := Rationals();
+R2<a0,e0> := PolynomialRing(Q,2);
+c1 := a0^2-64*e0; c2 := (a0+1)^2-64*e0;
+f1 := a0*(a0+1)-64*e0;
+assert c1+c2 eq 2*f1+1 and c1*c2 eq f1^2-64*e0;
+assert (c2-c1)^2 eq 1+4*f1+256*e0;
+assert (c1+c2+1)^2-4*(c1*c2+c1+c2) eq 256*e0;
+assert [255^2+16*n : n in [63,65]] eq [66033,66065];
+for y in [-1,1] do
+    assert not IsSquare(Q!(4*(1+64*y)));
+    assert not IsSquare((Q!(1+256*y))/(16*(1+64*y)));
+end for;
+// Symmetric functions in the three conjugates r_i of Appendix B.
+R3<i1,i2,i3> := PolynomialRing(Q,3);
+s1 := i1+i2+i3; s2 := i1*i2+i2*i3+i3*i1; s3 := i1*i2*i3;
+pol := s1^4-4*s1^2*s2+8*s1*s3;
+assert (i1^2+i2^2+i3^2)^2-4*((i1*i2)^2+(i2*i3)^2+(i3*i1)^2) eq pol;
+assert s1*(s1-2*i1)*(s1-2*i2)*(s1-2*i3) eq -pol;
 // Galois switches the first two coordinates and fixes the involution.
 V := VectorSpace(GF(2),3);
 function switch12(a)
